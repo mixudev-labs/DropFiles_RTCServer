@@ -63,9 +63,18 @@ export class TransferManager {
 
   private activeReceives = new Map<string, ActiveReceiveContext>();
   private pendingSaveHandles = new Map<string, FileSystemFileHandle | null>();
+  private incomingChain: Promise<void> = Promise.resolve();
 
   constructor(webrtc: WebRTCService) {
     this.webrtc = webrtc;
+  }
+
+  private enqueueIncoming(task: () => Promise<void>): Promise<void> {
+    const next = this.incomingChain.then(task, task);
+    this.incomingChain = next.catch(() => {
+      // Keep incoming chain alive across individual message errors
+    });
+    return next;
   }
 
   subscribe(listener: (items: FileTransferItem[]) => void): () => void {
@@ -455,7 +464,11 @@ export class TransferManager {
     );
   }
 
-  async handleControlMessage(message: ValidatedControlMessage): Promise<void> {
+  handleControlMessage(message: ValidatedControlMessage): Promise<void> {
+    return this.enqueueIncoming(() => this.processControlMessage(message));
+  }
+
+  private async processControlMessage(message: ValidatedControlMessage): Promise<void> {
     switch (message.type) {
       case 'PING': {
         this.webrtc.sendControlMessage(TransferControlMessages.pong(message.timestamp));
@@ -687,7 +700,11 @@ export class TransferManager {
     }
   }
 
-  async handleBinaryMessage(buffer: ArrayBuffer): Promise<void> {
+  handleBinaryMessage(buffer: ArrayBuffer): Promise<void> {
+    return this.enqueueIncoming(() => this.processBinaryMessage(buffer));
+  }
+
+  private async processBinaryMessage(buffer: ArrayBuffer): Promise<void> {
     let frame;
     try {
       frame = decodeChunkFrame(buffer);

@@ -43,7 +43,7 @@ export function Navbar() {
             to="/"
             className="flex items-center gap-2.5 text-[var(--dl-text)] no-underline group shrink-0"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--dl-primary)] text-white dark:text-[#071614] transition-transform duration-150 group-hover:scale-105">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--dl-primary)] text-[var(--dl-primary-fg)] shadow-xs transition-transform duration-150 group-hover:scale-105">
               <ArrowLeftRight className="h-4 w-4" />
             </span>
             <span className="text-base sm:text-lg font-bold tracking-tight">DropLink</span>
@@ -65,7 +65,7 @@ export function Navbar() {
                   className={cn(
                     'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors duration-150 no-underline min-h-[36px]',
                     active
-                      ? 'bg-[var(--dl-surface)] text-[var(--dl-primary)] shadow-xs font-semibold'
+                      ? 'bg-[var(--dl-surface)] text-[var(--dl-primary)] shadow-xs font-semibold border border-[var(--dl-border)]/70'
                       : 'text-[var(--dl-muted)] hover:text-[var(--dl-text)]',
                   )}
                 >
@@ -81,7 +81,7 @@ export function Navbar() {
             {snapshot.connectionState === 'Connected' && location.pathname !== '/transfer' && (
               <Link to="/transfer" className="no-underline">
                 <Button variant="accent" size="sm">
-                  <span className="h-2 w-2 rounded-full bg-emerald-700 animate-pulse" />
+                  <span className="h-2 w-2 rounded-full bg-current animate-pulse" />
                   Sesi Aktif
                 </Button>
               </Link>
@@ -94,18 +94,29 @@ export function Navbar() {
               aria-label="Informasi privasi dan keamanan"
               className="px-2.5 sm:px-3"
             >
-              <Shield className="h-4 w-4" />
+              <Shield className="h-4 w-4 text-[var(--dl-primary)]" />
               <span className="hidden sm:inline">Privasi</span>
             </Button>
 
             <Button
-              variant="ghost"
-              size="icon"
+              variant="secondary"
+              size="sm"
               onClick={toggleDarkMode}
               aria-label={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
-              title={darkMode ? 'Mode Terang' : 'Mode Gelap'}
+              title={darkMode ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
+              className="px-2.5 sm:px-3"
             >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {darkMode ? (
+                <>
+                  <Sun className="h-4 w-4 text-amber-300" />
+                  <span className="hidden lg:inline text-xs">Terang</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-4 w-4 text-[var(--dl-primary)]" />
+                  <span className="hidden lg:inline text-xs">Gelap</span>
+                </>
+              )}
             </Button>
           </div>
         </div>

@@ -156,28 +156,28 @@ export function ManualPairingPage() {
         className="grid grid-cols-3 gap-2 rounded-2xl border border-[var(--dl-border)] bg-[var(--dl-surface)] p-3 text-xs sm:text-sm"
       >
         <li
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2 px-2 text-center font-medium ${
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-2 px-2 text-center font-semibold ${
             step1Done
-              ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 font-semibold'
-              : 'bg-[var(--dl-surface-muted)] text-[var(--dl-primary)] font-semibold'
+              ? 'bg-emerald-100/90 text-emerald-900 border border-emerald-300 dark:bg-emerald-950/80 dark:text-emerald-200 dark:border-emerald-700/80'
+              : 'bg-[var(--dl-surface-muted)] text-[var(--dl-primary)] border border-[var(--dl-border)]'
           }`}
         >
           {step1Done && <CheckCircle2 className="h-4 w-4 shrink-0" />}
           <span>{roleTab === 'sender' ? '1. Buat Offer' : '1. Terima Offer'}</span>
         </li>
         <li
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2 px-2 text-center font-medium ${
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-2 px-2 text-center font-semibold ${
             step2Done
-              ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 font-semibold'
+              ? 'bg-emerald-100/90 text-emerald-900 border border-emerald-300 dark:bg-emerald-950/80 dark:text-emerald-200 dark:border-emerald-700/80'
               : step1Done
-                ? 'bg-[var(--dl-surface-muted)] text-[var(--dl-primary)] font-semibold'
+                ? 'bg-[var(--dl-surface-muted)] text-[var(--dl-primary)] border border-[var(--dl-border)]'
                 : 'text-[var(--dl-muted)]'
           }`}
         >
           {step2Done && <CheckCircle2 className="h-4 w-4 shrink-0" />}
           <span>{roleTab === 'sender' ? '2. Terima Answer' : '2. Kirim Answer'}</span>
         </li>
-        <li className="flex items-center justify-center rounded-xl py-2 px-2 text-center font-medium text-[var(--dl-muted)]">
+        <li className="flex items-center justify-center rounded-xl py-2 px-2 text-center font-semibold text-[var(--dl-muted)]">
           3. Transfer File
         </li>
       </ol>
@@ -215,8 +215,8 @@ export function ManualPairingPage() {
           }}
           className={`min-h-[44px] rounded-xl py-2.5 px-4 text-sm font-semibold transition-colors cursor-pointer ${
             roleTab === 'sender'
-              ? 'bg-[var(--dl-primary)] text-white dark:text-[#071614]'
-              : 'text-[var(--dl-muted)] hover:text-[var(--dl-text)]'
+              ? 'bg-[var(--dl-primary)] text-[var(--dl-primary-fg)] shadow-xs'
+              : 'text-[var(--dl-muted)] hover:text-[var(--dl-text)] hover:bg-[var(--dl-surface-muted)]/60'
           }`}
         >
           1. Perangkat Pengirim (Buat Offer)
@@ -231,8 +231,8 @@ export function ManualPairingPage() {
           }}
           className={`min-h-[44px] rounded-xl py-2.5 px-4 text-sm font-semibold transition-colors cursor-pointer ${
             roleTab === 'receiver'
-              ? 'bg-[var(--dl-primary)] text-white dark:text-[#071614]'
-              : 'text-[var(--dl-muted)] hover:text-[var(--dl-text)]'
+              ? 'bg-[var(--dl-primary)] text-[var(--dl-primary-fg)] shadow-xs'
+              : 'text-[var(--dl-muted)] hover:text-[var(--dl-text)] hover:bg-[var(--dl-surface-muted)]/60'
           }`}
         >
           2. Perangkat Penerima (Terima Offer)
@@ -335,7 +335,7 @@ export function ManualPairingPage() {
                   value={answerInput}
                   onChange={(e) => setAnswerInput(e.target.value)}
                   placeholder='Tempel JSON Answer ({"protocolVersion":"droplink-manual/1",...}) di sini...'
-                  className="w-full rounded-xl border border-[var(--dl-border)] bg-[var(--dl-bg)] p-3 font-mono text-xs text-[var(--dl-text)]"
+                  className="w-full rounded-xl border border-[var(--dl-border)] bg-[var(--dl-bg)] p-3 font-mono text-xs text-[var(--dl-text)] placeholder:text-[var(--dl-muted)]/75 focus-visible:border-[var(--dl-secondary)]"
                 />
 
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -354,8 +354,8 @@ export function ManualPairingPage() {
                     <QrCode className="h-4 w-4" />
                     Pindai QR Answer
                   </Button>
-                  <label className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-muted)] px-4 py-2 text-sm font-medium cursor-pointer hover:opacity-90">
-                    <Upload className="h-4 w-4" />
+                  <label className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-muted)] px-4 py-2 text-sm font-semibold text-[var(--dl-text)] cursor-pointer hover:border-[var(--dl-border-strong)] transition-colors">
+                    <Upload className="h-4 w-4 text-[var(--dl-primary)]" />
                     Import JSON
                     <input
                       type="file"
@@ -388,7 +388,7 @@ export function ManualPairingPage() {
                 value={remoteOfferInput}
                 onChange={(e) => setRemoteOfferInput(e.target.value)}
                 placeholder='Tempel JSON Offer ({"protocolVersion":"droplink-manual/1",...}) di sini...'
-                className="w-full rounded-xl border border-[var(--dl-border)] bg-[var(--dl-bg)] p-3 font-mono text-xs text-[var(--dl-text)]"
+                className="w-full rounded-xl border border-[var(--dl-border)] bg-[var(--dl-bg)] p-3 font-mono text-xs text-[var(--dl-text)] placeholder:text-[var(--dl-muted)]/75 focus-visible:border-[var(--dl-secondary)]"
               />
 
               <div className="flex flex-wrap items-center gap-2.5">
@@ -408,8 +408,8 @@ export function ManualPairingPage() {
                   <QrCode className="h-4 w-4" />
                   Pindai QR Offer
                 </Button>
-                <label className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-muted)] px-4 py-2 text-sm font-medium cursor-pointer hover:opacity-90">
-                  <Upload className="h-4 w-4" />
+                <label className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-muted)] px-4 py-2 text-sm font-semibold text-[var(--dl-text)] cursor-pointer hover:border-[var(--dl-border-strong)] transition-colors">
+                  <Upload className="h-4 w-4 text-[var(--dl-primary)]" />
                   Import JSON
                   <input
                     type="file"

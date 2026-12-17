@@ -22,6 +22,72 @@ test.describe('DropLink E2E & Real Browser WebRTC Transfer', () => {
     await expect(page).toHaveURL(/#\/send/);
   });
 
+  test('pairs with 1-step invitation URL and supports bidirectional P2P transfer over local PC signaling', async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(60_000);
+    test.skip(testInfo.project.name !== 'chromium', 'Dual-browser WebRTC run on desktop Chromium');
+
+    const laptopContext = await browser.newContext({ acceptDownloads: true });
+    const phoneContext = await browser.newContext({ acceptDownloads: true });
+    const laptopPage = await laptopContext.newPage();
+    const phonePage = await phoneContext.newPage();
+
+    try {
+      // 1. Laptop opens Create Pairing and automatically creates QR + invitation URL
+      await laptopPage.goto('/#/send');
+      const linkBox = laptopPage.locator('div.select-all');
+      await expect(linkBox).toBeVisible({ timeout: 15_000 });
+      const inviteUrl = (await linkBox.textContent())?.trim() ?? '';
+      expect(inviteUrl).toContain('#/join/');
+
+      const hashPart = inviteUrl.slice(inviteUrl.indexOf('#/join/'));
+
+      // 2. Phone opens #/join/<secret> (from QR scan) and auto-connects without Step B Answer
+      await phonePage.goto(`/${hashPart}`);
+
+      await expect(laptopPage.getByText('Connected', { exact: true })).toBeVisible({
+        timeout: 20_000,
+      });
+      await expect(phonePage.getByText('Connected', { exact: true })).toBeVisible({
+        timeout: 20_000,
+      });
+
+      // 3. Phone sends file -> Laptop receives & verifies SHA-256
+      const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'droplink-bidi-'));
+      const phoneFilePath = path.join(tmpDir, 'from-phone.bin');
+      const payloadBytes = crypto.randomBytes(64 * 1024);
+      const expectedSha256 = crypto.createHash('sha256').update(payloadBytes).digest('hex');
+      await fs.writeFile(phoneFilePath, payloadBytes);
+
+      await phonePage
+        .locator('input[type="file"][aria-label="Pilih file untuk dikirim"]')
+        .setInputFiles(phoneFilePath);
+
+      await expect(laptopPage.getByText('from-phone.bin')).toBeVisible({ timeout: 10_000 });
+      await laptopPage.getByRole('button', { name: /^Accept$/i }).click();
+
+      await expect(laptopPage.getByText(/Verified \(SHA-256\)/i).first()).toBeVisible({
+        timeout: 20_000,
+      });
+
+      const [download] = await Promise.all([
+        laptopPage.waitForEvent('download'),
+        laptopPage.getByRole('link', { name: /Download File/i }).click(),
+      ]);
+      const downloadedPath = await download.path();
+      const downloadedBytes = await fs.readFile(downloadedPath!);
+      expect(crypto.createHash('sha256').update(downloadedBytes).digest('hex')).toBe(
+        expectedSha256,
+      );
+
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    } finally {
+      await laptopContext.close();
+      await phoneContext.close();
+    }
+  });
+
   test('transfers a real file over live Chromium WebRTC DataChannel via Manual Pairing and matches SHA-256', async ({
     browser,
   }, testInfo) => {

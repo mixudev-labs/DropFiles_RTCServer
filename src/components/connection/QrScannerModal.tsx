@@ -43,7 +43,16 @@ export function QrScannerModal({
 
     const startCamera = async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraError('Browser tidak mendukung akses kamera. Anda bisa mengunggah gambar QR.');
+        const isInsecureLan =
+          typeof window !== 'undefined' &&
+          !window.isSecureContext &&
+          window.location.hostname !== 'localhost' &&
+          window.location.hostname !== '127.0.0.1';
+        setCameraError(
+          isInsecureLan
+            ? 'Akses kamera di dalam browser membutuhkan HTTPS. Gunakan kamera bawaan HP untuk memindai QR Code dari layar laptop, atau unggah tangkapan layar QR di bawah.'
+            : 'Browser tidak mendukung akses kamera. Anda bisa mengunggah gambar QR.',
+        );
         return;
       }
       try {
@@ -158,8 +167,8 @@ export function QrScannerModal({
         <canvas ref={canvasRef} className="hidden" />
 
         <div className="flex items-center justify-between gap-3 pt-1">
-          <label className="inline-flex items-center gap-2 rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-muted)] px-4 py-2 text-sm font-medium cursor-pointer hover:opacity-90">
-            <Upload className="h-4 w-4" />
+          <label className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-muted)] px-4 py-2 text-sm font-semibold text-[var(--dl-text)] cursor-pointer hover:border-[var(--dl-border-strong)] transition-colors">
+            <Upload className="h-4 w-4 text-[var(--dl-primary)]" />
             <span>Pilih Gambar QR</span>
             <input
               type="file"

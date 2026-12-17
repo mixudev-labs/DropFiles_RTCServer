@@ -18,7 +18,6 @@ import { QrCodeCard } from '@/components/connection/QrCodeCard';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
-import { isPusherConfigured } from '@/config/env';
 import { TransferWorkspace } from '@/features/transfer/TransferWorkspace';
 import { useDropLinkSession } from '@/hooks/useDropLinkSession';
 import { formatCountdown } from '@/utils/format';
@@ -29,6 +28,7 @@ export function SendPage() {
     snapshot,
     session,
     invitationUrl,
+    autoSignalingReady,
     pendingPeerApproval,
     requirePeerApproval,
     setRequirePeerApproval,
@@ -44,7 +44,6 @@ export function SendPage() {
   const [countdown, setCountdown] = useState('15:00');
   const initializedRef = useRef(false);
 
-  const pusherReady = isPusherConfigured();
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   const startNewSession = async () => {
@@ -54,9 +53,11 @@ export function SendPage() {
       await createSendSession();
     } catch (err) {
       const msg =
-        err instanceof Error && err.message !== 'PUSHER_NOT_CONFIGURED'
+        err instanceof Error &&
+        err.message !== 'PUSHER_NOT_CONFIGURED' &&
+        err.message !== 'AUTO_SIGNALING_UNAVAILABLE'
           ? err.message
-          : 'Signaling otomatis (Pusher) belum dikonfigurasi pada environment.';
+          : 'Signaling otomatis belum aktif pada server ini.';
       setSetupError(msg);
     } finally {
       setCreating(false);
@@ -65,16 +66,20 @@ export function SendPage() {
 
   useEffect(() => {
     if (initializedRef.current) return;
-    initializedRef.current = true;
-    if (
-      pusherReady &&
-      (!session || session.role !== 'sender') &&
-      snapshot.connectionState === 'Idle'
-    ) {
+    const hasActiveSenderSession =
+      session?.role === 'sender' &&
+      (snapshot.connectionState === 'Creating Session' ||
+        snapshot.connectionState === 'Waiting For Peer' ||
+        snapshot.connectionState === 'Pairing' ||
+        snapshot.connectionState === 'Connecting' ||
+        snapshot.connectionState === 'Connected');
+
+    if (autoSignalingReady && !hasActiveSenderSession) {
+      initializedRef.current = true;
       void startNewSession();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [autoSignalingReady]);
 
   useEffect(() => {
     if (!session) return;
@@ -93,7 +98,18 @@ export function SendPage() {
   const handleCopyLink = async () => {
     if (!invitationUrl) return;
     try {
-      await navigator.clipboard.writeText(invitationUrl);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(invitationUrl);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = invitationUrl;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -147,17 +163,17 @@ export function SendPage() {
         )}
       </div>
 
-      {!pusherReady && (
-        <Card className="border-amber-300 dark:border-amber-800">
+      {!autoSignalingReady && (
+        <Card className="border-amber-300 bg-amber-50/70 dark:border-amber-800/80 dark:bg-amber-950/30">
           <CardContent className="p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+              <AlertCircle className="h-5 w-5 shrink-0 text-[var(--dl-warning)] mt-0.5" />
               <div className="space-y-1.5">
                 <h2 className="font-semibold text-base text-[var(--dl-text)]">
                   Signaling Otomatis Belum Dikonfigurasi
                 </h2>
                 <p className="text-sm text-[var(--dl-muted)] leading-relaxed">
-                  Gunakan <strong>Manual Pairing</strong> jika Pusher belum tersedia.
+                  Gunakan <strong>Manual Pairing</strong> jika server signaling belum tersedia.
                 </p>
               </div>
             </div>
@@ -171,7 +187,7 @@ export function SendPage() {
         </Card>
       )}
 
-      {pusherReady && session && (
+      {autoSignalingReady && session && (
         <ConnectionStatusBar
           snapshot={snapshot}
           onIceModeChange={setIceMode}
@@ -220,10 +236,10 @@ export function SendPage() {
         </Card>
       )}
 
-      {setupError && pusherReady && (
-        <Card className="border-rose-300 dark:border-rose-800">
+      {setupError && autoSignalingReady && (
+        <Card className="border-rose-300 bg-rose-50/70 dark:border-rose-800/80 dark:bg-rose-950/30">
           <CardContent className="p-6 space-y-4">
-            <p className="text-sm font-medium text-[#c4314b] dark:text-rose-400">{setupError}</p>
+            <p className="text-sm font-semibold text-[var(--dl-danger-text)]">{setupError}</p>
             <div className="flex flex-wrap gap-3">
               <Button onClick={() => void startNewSession()}>
                 <RefreshCw className="h-4 w-4" />

@@ -5,8 +5,8 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { handlePusherAuthRequest } from './api/pusher/auth';
-import { resolveIceConfig } from './api/ice-config';
+import { handlePusherAuthRequest } from './api/pusher/auth.ts';
+import { resolveIceConfig } from './api/ice-config.ts';
 
 const CHANNEL_REGEX = /^private-droplink-[A-Za-z0-9_-]{22,64}$/;
 const PEER_ID_REGEX = /^[A-Za-z0-9_-]{4,64}$/;

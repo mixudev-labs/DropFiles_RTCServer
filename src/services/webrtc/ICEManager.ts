@@ -19,10 +19,18 @@ export class ICEManager {
    * Falls back safely to public STUN servers when offline or endpoint is unavailable.
    */
   async loadServerConfig(): Promise<IceConfigState> {
+    if (this.configState.loadedFromServer) {
+      return this.configState;
+    }
+
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 2500) : null;
+
     try {
       const response = await fetch('/api/ice-config', {
         method: 'GET',
         cache: 'no-store',
+        signal: controller?.signal,
       });
       if (!response.ok) {
         return this.configState;
@@ -48,6 +56,8 @@ export class ICEManager {
       };
     } catch {
       // Offline or local dev without Vercel API server: keep STUN-only defaults
+    } finally {
+      if (timer) clearTimeout(timer);
     }
     return this.configState;
   }

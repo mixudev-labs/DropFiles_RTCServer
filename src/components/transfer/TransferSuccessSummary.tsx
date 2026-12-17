@@ -61,7 +61,7 @@ export function TransferSuccessSummary({
               <a
                 href={latest.downloadUrl}
                 download={latest.sanitizedFileName}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--dl-primary)] px-4 py-2.5 text-sm font-medium text-white dark:text-[#081311] hover:bg-[var(--dl-primary-hover)] no-underline"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--dl-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--dl-primary-fg)] hover:bg-[var(--dl-primary-hover)] shadow-sm transition-colors no-underline"
               >
                 <Download className="h-4 w-4" />
                 Download

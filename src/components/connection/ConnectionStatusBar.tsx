@@ -106,9 +106,9 @@ export function ConnectionStatusBar({
               <button
                 type="button"
                 onClick={() => onIceModeChange('best-connectivity')}
-                className={`rounded-lg px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                className={`rounded-lg px-2.5 py-1 font-semibold transition-colors cursor-pointer ${
                   iceMode === 'best-connectivity'
-                    ? 'bg-[var(--dl-surface)] text-[var(--dl-text)] shadow-xs'
+                    ? 'bg-[var(--dl-surface)] text-[var(--dl-primary)] shadow-xs'
                     : 'text-[var(--dl-muted)] hover:text-[var(--dl-text)]'
                 }`}
               >
@@ -117,9 +117,9 @@ export function ConnectionStatusBar({
               <button
                 type="button"
                 onClick={() => onIceModeChange('direct-only')}
-                className={`rounded-lg px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                className={`rounded-lg px-2.5 py-1 font-semibold transition-colors cursor-pointer ${
                   iceMode === 'direct-only'
-                    ? 'bg-[var(--dl-surface)] text-[var(--dl-text)] shadow-xs'
+                    ? 'bg-[var(--dl-surface)] text-[var(--dl-primary)] shadow-xs'
                     : 'text-[var(--dl-muted)] hover:text-[var(--dl-text)]'
                 }`}
               >
@@ -129,14 +129,14 @@ export function ConnectionStatusBar({
           )}
 
           <Button variant="secondary" size="sm" onClick={onEndSession}>
-            <Power className="h-4 w-4 text-[#c4314b]" />
+            <Power className="h-4 w-4 text-[var(--dl-danger-text)]" />
             End Session
           </Button>
         </div>
       </div>
 
       {transportPath === 'turn-relay' && (
-        <p className="mt-3 text-xs text-amber-800 dark:text-amber-300">
+        <p className="mt-3 text-xs font-medium text-amber-800 dark:text-amber-200">
           Koneksi saat ini melewati server relay TURN karena jalur langsung diblokir NAT/firewall.
           Data tetap terenkripsi DTLS end-to-end antar browser.
         </p>

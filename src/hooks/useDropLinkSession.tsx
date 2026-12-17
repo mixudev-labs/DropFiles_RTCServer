@@ -8,8 +8,10 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { isPusherConfigured } from '@/config/env';
 import { cleanupStaleOpfsTempFiles } from '@/services/storage/OpfsFileWriter';
 import { generateRandomBase64Url, SessionManager } from '@/services/security/SessionManager';
+import { LocalRelaySignaling } from '@/services/signaling/LocalRelaySignaling';
 import { TransferManager } from '@/services/transfer/TransferManager';
 import { WebRTCService, type WebRTCServiceSnapshot } from '@/services/webrtc/WebRTCService';
 import type { DeviceInfo, IceMode, SessionInfo } from '@/types/session';
@@ -25,6 +27,8 @@ interface DropLinkSessionContextValue {
   snapshot: WebRTCServiceSnapshot;
   session: SessionInfo | null;
   invitationUrl: string | null;
+  localRelayAvailable: boolean;
+  autoSignalingReady: boolean;
   items: FileTransferItem[];
   isOnline: boolean;
   darkMode: boolean;
@@ -48,6 +52,10 @@ interface DropLinkSessionContextValue {
   acceptIncomingFile: (fileId: string, useFilePicker?: boolean) => Promise<void>;
   rejectIncomingFile: (fileId: string) => void;
   endSession: () => Promise<void>;
+}
+
+function isLocalhostHostname(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
 }
 
 const DropLinkSessionContext = createContext<DropLinkSessionContextValue | null>(null);
@@ -90,11 +98,35 @@ export function DropLinkSessionProvider({ children }: { children: ReactNode }) {
   );
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [invitationUrl, setInvitationUrl] = useState<string | null>(null);
+  const [localRelayAvailable, setLocalRelayAvailable] = useState<boolean>(false);
+  const [lanOrigin, setLanOrigin] = useState<string | null>(null);
   const [items, setItems] = useState<FileTransferItem[]>([]);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
-  const [darkMode, setDarkMode] = useState<boolean>(false);
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('droplink-theme');
+      if (saved === 'dark') return true;
+      if (saved === 'light') return false;
+      return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', darkMode ? '#071110' : '#005f56');
+    }
+    try {
+      window.localStorage.setItem('droplink-theme', darkMode ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors in private mode
+    }
+  }, [darkMode]);
   const [pendingPeerApproval, setPendingPeerApproval] =
     useState<PendingPeerApproval | null>(null);
 
@@ -104,6 +136,11 @@ export function DropLinkSessionProvider({ children }: { children: ReactNode }) {
     if (typeof fetch === 'function') {
       void webrtcRef.current?.initializeIceConfig().catch(() => {
         // Ignore ICE config fetch errors on unmount/offline
+      });
+      void LocalRelaySignaling.detectLocalInfo().then((info) => {
+        if (!mounted) return;
+        setLocalRelayAvailable(info.available);
+        setLanOrigin(info.lanOrigins[0] ?? null);
       });
     }
 
@@ -139,11 +176,7 @@ export function DropLinkSessionProvider({ children }: { children: ReactNode }) {
   }, [snapshot.connectionState]);
 
   const toggleDarkMode = useCallback(() => {
-    setDarkMode((prev) => {
-      const next = !prev;
-      document.documentElement.classList.toggle('dark', next);
-      return next;
-    });
+    setDarkMode((prev) => !prev);
   }, []);
 
   const respondToPeerApproval = useCallback(
@@ -165,8 +198,33 @@ export function DropLinkSessionProvider({ children }: { children: ReactNode }) {
     setRequirePeerApprovalState(enabled);
   }, []);
 
+  const resolveAutoSignaling = useCallback(async (): Promise<{
+    method: 'local' | 'pusher';
+    resolvedLanOrigin: string | null;
+  }> => {
+    if (localRelayAvailable) {
+      return { method: 'local', resolvedLanOrigin: lanOrigin };
+    }
+
+    const info = await LocalRelaySignaling.detectLocalInfo();
+    setLocalRelayAvailable(info.available);
+    const firstLan = info.lanOrigins[0] ?? null;
+    setLanOrigin(firstLan);
+
+    if (info.available) {
+      return { method: 'local', resolvedLanOrigin: firstLan };
+    }
+
+    if (isPusherConfigured()) {
+      return { method: 'pusher', resolvedLanOrigin: null };
+    }
+
+    throw new Error('AUTO_SIGNALING_UNAVAILABLE');
+  }, [lanOrigin, localRelayAvailable]);
+
   const createSendSession = useCallback(async (): Promise<SessionInfo> => {
     await transferRef.current?.cleanupAll();
+    const { method, resolvedLanOrigin } = await resolveAutoSignaling();
     const secrets = SessionManager.createSessionSecrets();
     const nextSession: SessionInfo = {
       sessionId: secrets.sessionId,
@@ -175,55 +233,48 @@ export function DropLinkSessionProvider({ children }: { children: ReactNode }) {
       createdAt: secrets.createdAt,
       expiresAt: secrets.expiresAt,
       role: 'sender',
-      pairingMethod: 'pusher',
+      pairingMethod: method,
     };
 
-    let inviteOrigin: string | undefined;
-    if (
+    const inviteOrigin =
       typeof window !== 'undefined' &&
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ) {
-      try {
-        const res = await fetch('/api/dev-origin', { cache: 'no-store' });
-        if (res.ok) {
-          const data = (await res.json()) as { lanOrigin?: string | null };
-          if (data.lanOrigin) {
-            inviteOrigin = data.lanOrigin;
-          }
-        }
-      } catch {
-        // Ignore if dev-origin helper is unavailable
-      }
-    }
+      isLocalhostHostname(window.location.hostname) &&
+      resolvedLanOrigin
+        ? resolvedLanOrigin
+        : undefined;
 
     const url = SessionManager.buildInvitationUrl(secrets.invitationSecret, inviteOrigin);
     setSession(nextSession);
     setInvitationUrl(url);
-    await webrtcRef.current!.startPusherSession(nextSession);
+    await webrtcRef.current!.startAutoSession(nextSession);
     return nextSession;
-  }, []);
+  }, [resolveAutoSignaling]);
 
-  const joinReceiveSession = useCallback(async (rawSecret: string): Promise<SessionInfo> => {
-    await transferRef.current?.cleanupAll();
-    const parsed = SessionManager.parseInvitationSecret(rawSecret);
-    if (!parsed) {
-      throw new Error('Link undangan tidak valid atau format token rusak.');
-    }
-    const now = Date.now();
-    const nextSession: SessionInfo = {
-      sessionId: parsed.sessionId,
-      pairingToken: parsed.pairingToken,
-      channelName: parsed.channelName,
-      createdAt: now,
-      expiresAt: now + 15 * 60 * 1000,
-      role: 'receiver',
-      pairingMethod: 'pusher',
-    };
-    setSession(nextSession);
-    setInvitationUrl(null);
-    await webrtcRef.current!.startPusherSession(nextSession);
-    return nextSession;
-  }, []);
+  const joinReceiveSession = useCallback(
+    async (rawSecret: string): Promise<SessionInfo> => {
+      await transferRef.current?.cleanupAll();
+      const parsed = SessionManager.parseInvitationSecret(rawSecret);
+      if (!parsed) {
+        throw new Error('Link undangan tidak valid atau format token rusak.');
+      }
+      const { method } = await resolveAutoSignaling();
+      const now = Date.now();
+      const nextSession: SessionInfo = {
+        sessionId: parsed.sessionId,
+        pairingToken: parsed.pairingToken,
+        channelName: parsed.channelName,
+        createdAt: now,
+        expiresAt: now + 15 * 60 * 1000,
+        role: 'receiver',
+        pairingMethod: method,
+      };
+      setSession(nextSession);
+      setInvitationUrl(null);
+      await webrtcRef.current!.startAutoSession(nextSession);
+      return nextSession;
+    },
+    [resolveAutoSignaling],
+  );
 
   const createManualOffer = useCallback(async () => {
     await transferRef.current?.cleanupAll();
@@ -332,11 +383,15 @@ export function DropLinkSessionProvider({ children }: { children: ReactNode }) {
     setInvitationUrl(null);
   }, []);
 
+  const autoSignalingReady = localRelayAvailable || isPusherConfigured();
+
   const value = useMemo<DropLinkSessionContextValue>(
     () => ({
       snapshot,
       session,
       invitationUrl,
+      localRelayAvailable,
+      autoSignalingReady,
       items,
       isOnline,
       darkMode,
@@ -365,6 +420,8 @@ export function DropLinkSessionProvider({ children }: { children: ReactNode }) {
       snapshot,
       session,
       invitationUrl,
+      localRelayAvailable,
+      autoSignalingReady,
       items,
       isOnline,
       darkMode,

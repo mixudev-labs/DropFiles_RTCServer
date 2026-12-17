@@ -12,7 +12,6 @@ import { QrScannerModal } from '@/components/connection/QrScannerModal';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
-import { isPusherConfigured } from '@/config/env';
 import { TransferWorkspace } from '@/features/transfer/TransferWorkspace';
 import { useDropLinkSession } from '@/hooks/useDropLinkSession';
 import { SessionManager } from '@/services/security/SessionManager';
@@ -29,7 +28,7 @@ function extractSecretFromInput(raw: string): string {
 export function ReceivePage() {
   const { secret: routeSecret } = useParams<{ secret?: string }>();
   const navigate = useNavigate();
-  const { snapshot, session, joinReceiveSession, setIceMode, endSession } =
+  const { snapshot, session, autoSignalingReady, joinReceiveSession, setIceMode, endSession } =
     useDropLinkSession();
 
   const [manualInput, setManualInput] = useState(routeSecret ?? '');
@@ -40,7 +39,6 @@ export function ReceivePage() {
 
   const activeSecret = routeSecret ?? extractSecretFromInput(manualInput);
   const parsedInvitation = SessionManager.parseInvitationSecret(activeSecret);
-  const pusherReady = isPusherConfigured();
 
   const handleJoin = async (overrideSecret?: string) => {
     const candidate = overrideSecret ?? activeSecret;
@@ -61,13 +59,13 @@ export function ReceivePage() {
 
   // Auto-join immediately when opened from a valid QR scan (#/join/:secret)
   useEffect(() => {
-    if (!routeSecret || !pusherReady) return;
+    if (!routeSecret || !autoSignalingReady) return;
     if (!SessionManager.parseInvitationSecret(routeSecret)) return;
     if (autoJoinedSecretRef.current === routeSecret) return;
     autoJoinedSecretRef.current = routeSecret;
     void handleJoin(routeSecret);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeSecret, pusherReady]);
+  }, [routeSecret, autoSignalingReady]);
 
   if (snapshot.connectionState === 'Connected') {
     return (
@@ -94,11 +92,11 @@ export function ReceivePage() {
         </p>
       </div>
 
-      {!pusherReady && (
-        <Card className="border-amber-300 dark:border-amber-800">
+      {!autoSignalingReady && (
+        <Card className="border-amber-300 bg-amber-50/70 dark:border-amber-800/80 dark:bg-amber-950/30">
           <CardContent className="p-5 space-y-3">
             <div className="flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+              <AlertCircle className="h-5 w-5 shrink-0 text-[var(--dl-warning)] mt-0.5" />
               <div className="text-sm text-[var(--dl-muted)]">
                 <p className="font-semibold text-[var(--dl-text)]">
                   Signaling Otomatis Belum Dikonfigurasi
@@ -127,9 +125,9 @@ export function ReceivePage() {
       )}
 
       {routeSecret && !parsedInvitation && (
-        <Card className="border-rose-300 dark:border-rose-800">
+        <Card className="border-rose-300 bg-rose-50/70 dark:border-rose-800/80 dark:bg-rose-950/30">
           <CardContent className="p-6 space-y-3">
-            <p className="font-semibold text-[#c4314b] dark:text-rose-400">
+            <p className="font-semibold text-[var(--dl-danger-text)]">
               Link Undangan Tidak Valid
             </p>
             <p className="text-sm text-[var(--dl-muted)]">
@@ -178,12 +176,12 @@ export function ReceivePage() {
                 value={manualInput}
                 onChange={(e) => setManualInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && parsedInvitation && pusherReady) {
+                  if (e.key === 'Enter' && parsedInvitation && autoSignalingReady) {
                     void handleJoin();
                   }
                 }}
                 placeholder="https://.../#/join/..."
-                className="min-h-[44px] w-full rounded-xl border border-[var(--dl-border)] bg-[var(--dl-bg)] px-3.5 text-sm text-[var(--dl-text)]"
+                className="min-h-[44px] w-full rounded-xl border border-[var(--dl-border)] bg-[var(--dl-bg)] px-3.5 text-sm text-[var(--dl-text)] placeholder:text-[var(--dl-muted)]/75 focus-visible:border-[var(--dl-secondary)]"
               />
             </div>
 
@@ -191,7 +189,7 @@ export function ReceivePage() {
               <Button
                 variant="secondary"
                 className="flex-1"
-                disabled={!parsedInvitation || !pusherReady || joining}
+                disabled={!parsedInvitation || !autoSignalingReady || joining}
                 onClick={() => void handleJoin()}
               >
                 {joining ? (
@@ -246,7 +244,7 @@ export function ReceivePage() {
         onScan={(text) => {
           const extracted = extractSecretFromInput(text);
           setManualInput(text);
-          if (SessionManager.parseInvitationSecret(extracted) && pusherReady) {
+          if (SessionManager.parseInvitationSecret(extracted) && autoSignalingReady) {
             void handleJoin(extracted);
           }
         }}

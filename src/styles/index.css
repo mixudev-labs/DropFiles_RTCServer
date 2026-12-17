@@ -1,38 +1,60 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --dl-primary: #004741;
-  --dl-primary-hover: #003833;
-  --dl-secondary: #00a896;
-  --dl-accent: #028090;
-  --dl-supporting: #05668d;
-  --dl-bg: #f7faf9;
+  color-scheme: light;
+  --dl-primary: #005f56;
+  --dl-primary-hover: #004a43;
+  --dl-primary-fg: #ffffff;
+  --dl-secondary: #009e8e;
+  --dl-accent: #0369a1;
+  --dl-accent-hover: #075985;
+  --dl-accent-fg: #ffffff;
+  --dl-supporting: #0369a1;
+  --dl-bg: #f2f7f5;
   --dl-surface: #ffffff;
-  --dl-surface-muted: #eef4f2;
-  --dl-text: #182321;
-  /* WCAG AA >= 4.5:1 against both #FFFFFF and #F7FAF9 */
-  --dl-muted: #4b5a57;
-  --dl-border: #dce7e3;
-  --dl-danger: #c4314b;
+  --dl-surface-muted: #e3efec;
+  --dl-text: #0f1e1c;
+  /* WCAG AA >= 7:1 against #FFFFFF and #F2F7F5 */
+  --dl-muted: #415753;
+  --dl-border: #c8ddd7;
+  --dl-border-strong: #9bbab1;
+  --dl-danger: #be123c;
+  --dl-danger-hover: #9f1239;
+  --dl-danger-fg: #ffffff;
+  --dl-danger-text: #be123c;
   --dl-warning: #b45309;
   --dl-success: #047857;
+  --dl-glow-primary: rgba(0, 158, 142, 0.12);
+  --dl-glow-accent: rgba(3, 105, 161, 0.08);
 }
 
 .dark {
-  --dl-primary: #00a896;
-  --dl-primary-hover: #2dd4bf;
+  color-scheme: dark;
+  --dl-primary: #2dd4bf;
+  --dl-primary-hover: #5eead4;
+  --dl-primary-fg: #04231f;
   --dl-secondary: #2dd4bf;
   --dl-accent: #38bdf8;
+  --dl-accent-hover: #7dd3fc;
+  --dl-accent-fg: #062030;
   --dl-supporting: #38bdf8;
-  --dl-bg: #0c1413;
-  --dl-surface: #13201e;
-  --dl-surface-muted: #1b2d2a;
-  --dl-text: #eff6f4;
-  --dl-muted: #a2b5b1;
-  --dl-border: #263b37;
-  --dl-danger: #f87171;
-  --dl-warning: #fbbf24;
-  --dl-success: #34d399;
+  --dl-bg: #071110;
+  --dl-surface: #0f1e1c;
+  --dl-surface-muted: #172b28;
+  --dl-text: #ecfdf9;
+  /* WCAG AA >= 6.7:1 against #0F1E1C and #172B28 */
+  --dl-muted: #9fb9b3;
+  --dl-border: #233e39;
+  --dl-border-strong: #365c55;
+  --dl-danger: #be123c;
+  --dl-danger-hover: #e11d48;
+  --dl-danger-fg: #ffffff;
+  --dl-danger-text: #fda4af;
+  --dl-warning: #fcd34d;
+  --dl-success: #6ee7b7;
+  --dl-glow-primary: rgba(45, 212, 191, 0.14);
+  --dl-glow-accent: rgba(56, 189, 248, 0.1);
 }
 
 @layer base {
@@ -50,8 +72,13 @@
     margin: 0;
     min-height: 100vh;
     background-color: var(--dl-bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, var(--dl-glow-primary), transparent),
+      radial-gradient(ellipse 60% 40% at 90% 10%, var(--dl-glow-accent), transparent);
+    background-attachment: fixed;
     color: var(--dl-text);
     overflow-x: hidden;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   h1,

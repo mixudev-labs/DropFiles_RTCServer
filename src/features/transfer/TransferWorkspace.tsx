@@ -3,7 +3,6 @@ import { ArrowRight, Play, ShieldCheck } from 'lucide-react';
 import { ConnectionStatusBar } from '@/components/connection/ConnectionStatusBar';
 import { FileDropZone } from '@/components/transfer/FileDropZone';
 import { TransferItemCard } from '@/components/transfer/TransferItemCard';
-import { TransferSuccessSummary } from '@/components/transfer/TransferSuccessSummary';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
 import { useDropLinkSession } from '@/hooks/useDropLinkSession';
@@ -31,9 +30,6 @@ export function TransferWorkspace({ role, onSessionEnded }: TransferWorkspacePro
   const fileDropAnchorRef = useRef<HTMLDivElement | null>(null);
 
   const isConnected = snapshot.connectionState === 'Connected';
-  const completedItems = items.filter(
-    (item) => item.status === 'completed' && item.verificationStatus === 'verified',
-  );
   const queuedSendCount = items.filter(
     (item) => item.direction === 'send' && item.status === 'queued',
   ).length;
@@ -56,18 +52,6 @@ export function TransferWorkspace({ role, onSessionEnded }: TransferWorkspacePro
         </div>
       )}
 
-      {completedItems.length > 0 && (
-        <TransferSuccessSummary
-          completedItems={completedItems}
-          onSendAnother={
-            isConnected
-              ? () => fileDropAnchorRef.current?.scrollIntoView({ behavior: 'smooth' })
-              : undefined
-          }
-          onEndSession={() => void handleEnd()}
-        />
-      )}
-
       <div ref={fileDropAnchorRef}>
         <FileDropZone
           onFilesSelected={(files) => void enqueueAndSendFiles(files)}
@@ -82,7 +66,7 @@ export function TransferWorkspace({ role, onSessionEnded }: TransferWorkspacePro
               Antrean Transfer ({items.length})
             </h2>
             <span className="text-xs text-[var(--dl-muted)]">
-              {completedItems.length} dari {items.length} file terverifikasi
+              {items.length} file
             </span>
             {queuedSendCount > 0 && isConnected && (
               <Button

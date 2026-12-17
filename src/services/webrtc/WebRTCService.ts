@@ -551,11 +551,13 @@ export class WebRTCService {
         // Ignore if signaling already disconnected
       }
     }
+    await this.teardown(false);
     this.updateSnapshot({
-      connectionState: 'Closed',
+      connectionState: 'Idle',
       transportPath: 'unknown',
+      remoteDevice: null,
+      errorMessage: null,
     });
-    await this.teardown(true);
   }
 
   private async teardown(keepClosedState: boolean): Promise<void> {
